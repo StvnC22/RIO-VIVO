@@ -14,7 +14,7 @@ Desde esta carpeta, inicia `python3 -m http.server 3000` y abre `http://localhos
 - E o **AYUDAR**: recoger suministros, asistir a una comunidad o desembarcar personas en el refugio.
 - R: reiniciar la misión local.
 
-El centro logístico está abajo a la izquierda; el refugio, abajo a la derecha. La lancha admite dos personas y tres suministros. La corriente central reduce la integridad de la lancha. La misión dura tres minutos. Hay tres brigadas NPC que ayudan incluso sin otros jugadores. Una persona real puede ocupar un lugar NPC al unirse en línea.
+El centro logístico está abajo a la izquierda; el refugio, abajo a la derecha. La lancha admite dos personas y tres suministros. La corriente central reduce la integridad de la lancha. La misión dura tres minutos. La partida se puede jugar en solitario: los otros tres lugares esperan a jugadores reales. Ningún NPC completa rescates ni entregas automáticamente. Una persona real puede ocupar un lugar libre al unirse en línea.
 
 ## Supabase
 
