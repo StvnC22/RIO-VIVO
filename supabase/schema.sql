@@ -1,62 +1,56 @@
--- Esquema de HUMAN OVERRIDE. Aplicar en un proyecto Supabase nuevo.
+-- RÍO VIVO: esquema para un proyecto Supabase nuevo.
+-- En el proyecto actual se aplicó como migración adicional; las tablas del juego anterior no son usadas.
 create table public.profiles (
-  id uuid primary key references auth.users(id) on delete cascade,
-  display_name text not null default 'Superviviente' check (char_length(display_name) between 1 and 24),
-  created_at timestamptz not null default now()
+ id uuid primary key references auth.users(id) on delete cascade,
+ display_name text not null default 'Brigadista' check (char_length(display_name) between 1 and 24),
+ created_at timestamptz not null default now()
 );
-create table public.matches (
-  id uuid primary key default gen_random_uuid(),
-  status text not null default 'waiting' check (status in ('waiting','active','won','lost')),
-  boss_health integer not null default 1000 check (boss_health between 0 and 1000),
-  started_at timestamptz,
-  ended_at timestamptz,
-  created_at timestamptz not null default now()
+create table public.relief_missions (
+ id uuid primary key default gen_random_uuid(),
+ status text not null default 'active' check (status in ('active','won','partial')),
+ started_at timestamptz not null default now(),
+ ended_at timestamptz
 );
-create table public.match_players (
-  match_id uuid not null references public.matches(id) on delete cascade,
-  user_id uuid not null references public.profiles(id) on delete cascade,
-  is_npc boolean not null default false,
-  status text not null default 'alive' check (status in ('alive','down','dead','escaped')),
-  damage integer not null default 0 check (damage >= 0),
-  revives integer not null default 0 check (revives >= 0),
-  deaths integer not null default 0 check (deaths >= 0),
-  score integer not null default 0,
-  starter_weapon text not null default 'service_pistol' check (starter_weapon in ('service_pistol','rifle')),
-  joined_at timestamptz not null default now(),
-  primary key(match_id,user_id)
+create table public.relief_players (
+ mission_id uuid not null references public.relief_missions(id) on delete cascade,
+ user_id uuid not null references public.profiles(id) on delete cascade,
+ score integer not null default 0 check (score >= 0),
+ rescued integer not null default 0 check (rescued >= 0),
+ delivered integer not null default 0 check (delivered >= 0),
+ joined_at timestamptz not null default now(),
+ primary key(mission_id,user_id)
 );
-create table public.rewards (
-  id uuid primary key default gen_random_uuid(),
-  user_id uuid not null references public.profiles(id) on delete cascade,
-  match_id uuid not null references public.matches(id) on delete cascade,
-  weapon text not null check (weapon in ('rifle')),
-  created_at timestamptz not null default now(),
-  consumed_at timestamptz,
-  unique(user_id,match_id)
+create table public.relief_state (
+ mission_id uuid primary key references public.relief_missions(id) on delete cascade,
+ version bigint not null default 0,
+ state jsonb not null,
+ updated_at timestamptz not null default now()
 );
-create table public.game_state (
-  match_id uuid primary key references public.matches(id) on delete cascade,
-  version bigint not null default 0,
-  state jsonb not null,
-  updated_at timestamptz not null default now()
+create table public.relief_rewards (
+ id uuid primary key default gen_random_uuid(),
+ user_id uuid not null references public.profiles(id) on delete cascade,
+ mission_id uuid not null references public.relief_missions(id) on delete cascade,
+ reward text not null check (reward='reinforced_boat'),
+ created_at timestamptz not null default now(),
+ consumed_at timestamptz,
+ unique(user_id,mission_id)
 );
-create index match_players_leaderboard_idx on public.match_players(match_id,score desc);
-create index rewards_user_available_idx on public.rewards(user_id,created_at desc) where consumed_at is null;
+create index relief_players_ranking_idx on public.relief_players(mission_id,score desc);
+create index relief_rewards_available_idx on public.relief_rewards(user_id,created_at) where consumed_at is null;
 alter table public.profiles enable row level security;
-alter table public.matches enable row level security;
-alter table public.match_players enable row level security;
-alter table public.rewards enable row level security;
-alter table public.game_state enable row level security;
-create policy profiles_select_authenticated on public.profiles for select to authenticated using (true);
+alter table public.relief_missions enable row level security;
+alter table public.relief_players enable row level security;
+alter table public.relief_state enable row level security;
+alter table public.relief_rewards enable row level security;
+create policy profiles_read on public.profiles for select to authenticated using (true);
 create policy profiles_insert_self on public.profiles for insert to authenticated with check ((select auth.uid())=id);
 create policy profiles_update_self on public.profiles for update to authenticated using ((select auth.uid())=id) with check ((select auth.uid())=id);
-create policy matches_select_authenticated on public.matches for select to authenticated using (true);
-create policy match_players_select_authenticated on public.match_players for select to authenticated using (true);
-create policy rewards_select_own on public.rewards for select to authenticated using ((select auth.uid())=user_id);
-create policy game_state_read_players on public.game_state for select to authenticated using (
-  exists (select 1 from public.match_players mp where mp.match_id=game_state.match_id and mp.user_id=(select auth.uid()))
+create policy relief_missions_read on public.relief_missions for select to authenticated using (true);
+create policy relief_players_read on public.relief_players for select to authenticated using (true);
+create policy relief_state_read on public.relief_state for select to authenticated using (
+ exists (select 1 from public.relief_players p where p.mission_id=relief_state.mission_id and p.user_id=(select auth.uid()))
 );
-grant select on public.profiles, public.matches, public.match_players, public.game_state to authenticated;
-grant insert, update on public.profiles to authenticated;
-grant select on public.rewards to authenticated;
-alter publication supabase_realtime add table public.matches, public.match_players, public.game_state;
+create policy relief_rewards_read_own on public.relief_rewards for select to authenticated using ((select auth.uid())=user_id);
+grant select on public.profiles,public.relief_missions,public.relief_players,public.relief_state,public.relief_rewards to authenticated;
+grant insert,update on public.profiles to authenticated;
+alter publication supabase_realtime add table public.relief_state,public.relief_players;

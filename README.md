@@ -1,25 +1,27 @@
-# HUMAN OVERRIDE — La rebelión humana
+# RÍO VIVO · Brigadas en acción
 
-Videojuego 2D con estética pixel art morada y naranja, supervivencia cooperativa y ranking competitivo. La IA controla una isla; los supervivientes exploran, recogen recursos, se reaniman, luchan y escapan. Los espacios vacíos los ocupan NPC y un jugador real puede sustituir uno al entrar.
+Videojuego 2D de cooperación sobre una respuesta ficticia a inundaciones en Ecuador. Las brigadas navegan en lancha, evacúan familias aisladas y reparten agua potable, alimentos y botiquines según las necesidades de seis comunidades. El juego recompensa la ayuda prestada y la cobertura de la misión.
+
+El contexto se documenta en [docs/contexto.md](docs/contexto.md), con fuentes de la Secretaría Nacional de Gestión de Riesgos consultadas el 10 de diciembre de 2026. La alerta preventiva por El Niño citada allí **no equivale a una declaración oficial del evento**. El mapa y las personas del juego son ficticios. El juego no sustituye alertas ni instrucciones oficiales.
 
 ## Jugar
 
-Sirve la carpeta: `python3 -m http.server 3000`. Abre `http://localhost:3000` para la campaña local o `http://localhost:3000/online.html` para jugar con Supabase. En línea, crea una cuenta, inicia sesión, crea una partida y comparte su código UUID. Si la confirmación de correo está activada en Supabase, confirma el correo antes de entrar.
+Instala las dependencias con `npm ci` y genera el cliente en línea con `npm run build` si cambias `online.js`. El archivo `online.bundle.js` ya está incluido para jugar sin descargar paquetes desde un CDN.
 
-Controles: WASD/flechas para moverse, ratón para apuntar, clic o espacio para disparar, E para rescatar o extraer, R para reiniciar la campaña local.
+Desde esta carpeta, inicia `python3 -m http.server 3000` y abre `http://localhost:3000/`. Para la versión compartida, abre `/online.html`.
 
-## Reglas
+- WASD o flechas: mover la lancha. En celular hay botones táctiles.
+- E o **AYUDAR**: recoger suministros, asistir a una comunidad o desembarcar personas en el refugio.
+- R: reiniciar la misión local.
 
-- Modo local: dos oleadas de drones, IA central, botiquines, fusil, rescate y extracción. El resultado se calcula en el navegador.
-- Modo en línea: hasta cuatro supervivientes; los lugares libres los ocupan NPC. La Edge Function `game` calcula el movimiento, el combate, el daño, las reanimaciones y la condición de victoria. Supabase Realtime distribuye `game_state` a los miembros de la partida.
-- Puntuación: +1 por punto de daño, +100 por rescate, +25 por dron eliminado en modo local, -75 por caída. El primer puesto de una victoria recibe un fusil para su siguiente partida. En línea, la recompensa se guarda en `rewards` y se consume al crear la siguiente partida.
+El centro logístico está abajo a la izquierda; el refugio, abajo a la derecha. La lancha admite dos personas y tres suministros. La corriente central reduce la integridad de la lancha. La misión dura tres minutos. Hay tres brigadas NPC que ayudan incluso sin otros jugadores. Una persona real puede ocupar un lugar NPC al unirse en línea.
 
-## Backend
+## Supabase
 
-Supabase project ref: `nldhjvapvdqkropjdzdc`. La función desplegada está en `supabase/functions/game/index.ts`. El servidor valida la sesión de Supabase Auth y consulta la base con la clave de servicio que Supabase provee a la Edge Function. Esa clave nunca se incluye en el cliente. `game_state` usa versiones para rechazar escrituras simultáneas; el cliente reintenta al siguiente intervalo. Las tablas públicas tienen RLS. Solo miembros de una partida pueden leer su estado. Las escrituras de partida, puntuación y recompensa quedan a cargo de la función.
+El proyecto activo es `nldhjvapvdqkropjdzdc`. Las tablas `relief_missions`, `relief_players`, `relief_state` y `relief_rewards` persisten misiones, progreso, puntuaciones y recompensas. RLS protege las tablas expuestas; solo un participante puede leer el estado de su misión. Realtime publica el estado compartido. La Edge Function [`relief`](supabase/functions/relief/index.ts) valida la sesión, actualiza el juego en el servidor y decide puntuaciones y recompensa. Su simulación utiliza las mismas reglas de [`sim.js`](sim.js) que el modo local.
 
-La clave `sb_publishable_...` de `online.js` es pública por diseño. Para desplegar en otro proyecto, cambia su URL y clave pública, aplica las migraciones y despliega la función.
+Para jugar en línea se requiere una cuenta Supabase Auth. Si está activada la confirmación por correo, debe confirmarse antes de entrar. La clave pública del cliente está en `online.js`; nunca se incluye una clave de servicio en el navegador. Para instalar en otro proyecto, aplica [`supabase/schema.sql`](supabase/schema.sql), despliega la función `relief` junto con `sim.js` y cambia la URL y la clave pública del cliente.
 
-## Limitaciones actuales
+## Estado de la implementación
 
-La campaña local y el modo en línea usan dos simulaciones distintas. En línea hay una arena única y un jefe; la campaña local tiene oleadas y drones. Las posiciones de los clientes se actualizan por peticiones HTTP periódicas y Realtime informa a los demás. La lógica de partida está en la Edge Function, pero aún falta comprobar una partida real con varias cuentas y ajustar latencia, balance y accesibilidad táctil antes de una competencia pública.
+Se comprobó la carga y entrega de suministros, la evacuación al refugio y el inicio del juego en navegador móvil. La Edge Function está desplegada y el esquema de Supabase tiene Realtime y RLS. Aún hace falta una prueba completa con varias cuentas reales y revisar el contenido educativo con especialistas locales antes de presentar el juego como recurso de preparación ante emergencias.
