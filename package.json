@@ -1,1 +1,1 @@
-{"name":"rio-vivo","version":"1.0.0","private":true,"type":"module","scripts":{"build":"esbuild online.js --bundle --format=esm --minify --outfile=online.bundle.js"},"dependencies":{"@supabase/supabase-js":"2.58.0"},"devDependencies":{"esbuild":"0.25.11"}}
+{"name":"rio-vivo","version":"1.0.0","private":true,"type":"module","scripts":{"build":"node scripts/build.mjs"},"dependencies":{"@supabase/supabase-js":"2.58.0"},"devDependencies":{"esbuild":"0.25.11"}}
