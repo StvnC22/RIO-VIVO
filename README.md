@@ -1,6 +1,6 @@
 # HUMAN OVERRIDE — La rebelión humana
 
-Videojuego 2D de supervivencia cooperativa y ranking competitivo. La IA controla una isla; los supervivientes exploran, recogen recursos, se reaniman, luchan y escapan. Los espacios vacíos los ocupan NPC y un jugador real puede sustituir uno al entrar.
+Videojuego 2D con estética pixel art morada y naranja, supervivencia cooperativa y ranking competitivo. La IA controla una isla; los supervivientes exploran, recogen recursos, se reaniman, luchan y escapan. Los espacios vacíos los ocupan NPC y un jugador real puede sustituir uno al entrar.
 
 ## Jugar
 
